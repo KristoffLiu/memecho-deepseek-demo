@@ -7,8 +7,8 @@ git submodule update
 Write-Host "正在安装依赖..." -ForegroundColor Green
 pnpm install
 
-Write-Host "正在构建 lepton-ui 库..." -ForegroundColor Green
-Set-Location packages/lepton-ui
+Write-Host "正在构建 lepton-react-ui 库..." -ForegroundColor Green
+Set-Location packages/lepton-react-ui
 pnpm install
 pnpm run build
 Set-Location ../..

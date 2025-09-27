@@ -9,7 +9,7 @@ memecho-deepseek-demo/
 ├── apps/
 │   └── web/                    # Vite React 应用
 ├── packages/
-│   └── lepton-ui/              # lepton-react-ui 共享组件库 (Git Submodule)
+│   └── lepton-react-ui/        # lepton-react-ui 共享组件库 (Git Submodule)
 ├── scripts/                    # 设置脚本
 ├── package.json               # 根 package.json
 ├── pnpm-workspace.yaml        # pnpm 工作空间配置
@@ -53,7 +53,7 @@ pnpm install
 ### 4. 构建共享库
 
 ```bash
-cd packages/lepton-ui
+cd packages/lepton-react-ui
 pnpm install
 pnpm run build
 cd ../..
@@ -89,10 +89,10 @@ pnpm run preview  # 预览构建结果
 pnpm run lint     # 运行 ESLint
 ```
 
-### lepton-ui 库脚本
+### lepton-react-ui 库脚本
 
 ```bash
-cd packages/lepton-ui
+cd packages/lepton-react-ui
 pnpm run build    # 构建库
 pnpm run dev      # 监听模式构建
 pnpm run lint     # 运行 ESLint
@@ -103,8 +103,8 @@ pnpm run type-check # 类型检查
 
 ### 添加新的 UI 组件
 
-1. 在 `packages/lepton-ui/src/components/` 中创建组件文件
-2. 在 `packages/lepton-ui/src/index.ts` 中导出组件
+1. 在 `packages/lepton-react-ui/src/components/` 中创建组件文件
+2. 在 `packages/lepton-react-ui/src/index.ts` 中导出组件
 3. 运行 `pnpm run build` 构建库
 4. 在应用中使用 `import { ComponentName } from '@lepton-react-ui/react'`
 

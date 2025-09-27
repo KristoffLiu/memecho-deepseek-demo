@@ -9,9 +9,9 @@ git submodule update
 echo "正在安装依赖..."
 pnpm install
 
-# 构建 lepton-ui 库
-echo "正在构建 lepton-ui 库..."
-cd packages/lepton-ui
+# 构建 lepton-react-ui 库
+echo "正在构建 lepton-react-ui 库..."
+cd packages/lepton-react-ui
 pnpm install
 pnpm run build
 cd ../..

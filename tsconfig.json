@@ -16,7 +16,7 @@
     "incremental": true,
     "baseUrl": ".",
     "paths": {
-      "@lepton-react-ui/*": ["packages/lepton-ui/src/*"],
+      "@lepton-react-ui/*": ["packages/lepton-react-ui/src/*"],
       "@/*": ["apps/*/src/*"]
     }
   },

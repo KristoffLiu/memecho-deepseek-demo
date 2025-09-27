@@ -3,7 +3,7 @@ export default {
   content: [
     './index.html',
     './src/**/*.{js,ts,jsx,tsx}',
-    '../../packages/lepton-ui/src/**/*.{js,ts,jsx,tsx}',
+    '../../packages/lepton-react-ui/src/**/*.{js,ts,jsx,tsx}',
   ],
   theme: {
     extend: {

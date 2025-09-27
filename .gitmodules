@@ -1,3 +1,4 @@
-[submodule "packages/lepton-ui"]
-	path = packages/lepton-ui
-	url = https://github.com/your-username/lepton-ui.git
+[submodule "packages/lepton-react-ui"]
+	path = packages/lepton-react-ui
+	url = https://github.com/KristoffLiu/lepton-react-ui.git
+

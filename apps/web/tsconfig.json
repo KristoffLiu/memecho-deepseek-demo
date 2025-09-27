@@ -18,7 +18,7 @@
     "noFallthroughCasesInSwitch": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@lepton-react-ui/*": ["../../packages/lepton-ui/src/*"]
+      "@lepton-react-ui/*": ["../../packages/lepton-react-ui/src/*"]
     }
   },
   "include": [
