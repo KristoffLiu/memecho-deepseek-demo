@@ -201,6 +201,38 @@ export function createChatRoutes(chatService: ChatService, db: PostgresDatabaseM
     }
   })
 
+  // 更新会话标题
+  router.put('/sessions/:sessionId', async (req, res) => {
+    try {
+      const { sessionId } = req.params
+      const { title } = req.body
+      
+      if (!title || typeof title !== 'string' || title.trim().length === 0) {
+        logger.businessError('更新会话标题失败', '标题不能为空', { sessionId, ip: req.ip })
+        return res.status(400).json({ 
+          success: false, 
+          error: '标题不能为空' 
+        })
+      }
+      
+      logger.business('更新会话标题请求', { sessionId, title: title.trim(), ip: req.ip })
+      
+      await db.updateSession(sessionId, title.trim())
+      logger.businessSuccess('更新会话标题成功', { sessionId, title: title.trim() })
+      
+      return res.json({ 
+        success: true, 
+        message: '会话标题更新成功' 
+      })
+    } catch (error) {
+      logger.businessError('更新会话标题失败', error instanceof Error ? error.message : 'Unknown error', { sessionId: req.params.sessionId })
+      return res.status(500).json({ 
+        success: false, 
+        error: '更新会话标题失败' 
+      })
+    }
+  })
+
   // 清空会话消息
   router.delete('/sessions/:sessionId/messages', async (req, res) => {
     try {

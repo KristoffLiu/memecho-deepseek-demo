@@ -109,9 +109,12 @@ class ApiClient {
   }
 
   async sendMessage(sessionId: string, content: string): Promise<ApiResponse<{
+    id: string
+    content: string
+    role: 'assistant'
+    timestamp: string
     userMessageId: string
     assistantMessageId: string
-    content: string
     usage?: {
       prompt_tokens: number
       completion_tokens: number

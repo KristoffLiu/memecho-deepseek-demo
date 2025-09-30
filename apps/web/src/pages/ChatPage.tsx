@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect } from 'react'
 import { ChatContainer, ChatMessageProps } from '../components/chat'
 import { Button } from 'lepton-react-ui'
-import { Settings, Trash2, Plus, AlertCircle, MessageSquare } from 'lucide-react'
-import { apiClient, ChatSession, ChatMessage } from '../services/apiClient'
+import { Trash2, Plus, AlertCircle, MessageSquare, Edit2, Check, X } from 'lucide-react'
+import { apiClient, ChatSession } from '../services/apiClient'
 
 export function ChatPage() {
   const [messages, setMessages] = useState<ChatMessageProps[]>([])
@@ -11,6 +11,11 @@ export function ChatPage() {
   const [isConnected, setIsConnected] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  
+  // 编辑标题相关状态
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null)
+  const [editingTitle, setEditingTitle] = useState('')
+  const [isEditingTitle, setIsEditingTitle] = useState(false)
 
   // 初始化应用
   useEffect(() => {
@@ -223,9 +228,64 @@ export function ChatPage() {
     }
   }
 
-  // 健康检查（已禁用）
-  const handleHealthCheck = async () => {
-    setError('健康检查功能已禁用')
+
+  // 开始编辑标题
+  const handleStartEditTitle = (session: ChatSession) => {
+    setEditingSessionId(session.id)
+    setEditingTitle(session.title)
+    setIsEditingTitle(true)
+  }
+
+  // 取消编辑标题
+  const handleCancelEditTitle = () => {
+    setEditingSessionId(null)
+    setEditingTitle('')
+    setIsEditingTitle(false)
+  }
+
+  // 保存标题
+  const handleSaveTitle = async () => {
+    if (!editingSessionId || !editingTitle.trim()) {
+      handleCancelEditTitle()
+      return
+    }
+
+    try {
+      const response = await apiClient.updateSession(editingSessionId, editingTitle.trim())
+      if (response.success) {
+        // 更新本地状态
+        setSessions(prev => prev.map(session => 
+          session.id === editingSessionId 
+            ? { ...session, title: editingTitle.trim(), updated_at: new Date().toISOString() }
+            : session
+        ))
+        
+        // 如果正在编辑当前会话，更新当前会话
+        if (currentSession?.id === editingSessionId) {
+          setCurrentSession(prev => prev ? { ...prev, title: editingTitle.trim(), updated_at: new Date().toISOString() } : null)
+        }
+        
+        console.log('会话标题更新成功')
+      } else {
+        throw new Error(response.error || '更新标题失败')
+      }
+    } catch (error) {
+      console.error('更新标题失败:', error)
+      setError('更新标题失败')
+    } finally {
+      handleCancelEditTitle()
+    }
+  }
+
+  // 处理键盘事件
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      handleSaveTitle()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      handleCancelEditTitle()
+    }
   }
 
   return (
@@ -282,26 +342,71 @@ export function ChatPage() {
                       ? 'bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700'
                       : 'hover:bg-gray-50 dark:hover:bg-gray-700'
                   }`}
-                  onClick={() => loadSession(session)}
+                  onClick={() => !isEditingTitle && loadSession(session)}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                        {session.title}
-                      </p>
+                      {editingSessionId === session.id ? (
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="text"
+                            value={editingTitle}
+                            onChange={(e) => setEditingTitle(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            className="flex-1 text-sm font-medium bg-transparent border border-gray-300 dark:border-gray-600 rounded px-2 py-1 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            autoFocus
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleSaveTitle()
+                            }}
+                            className="p-1 text-green-600 hover:text-green-700 transition-colors"
+                          >
+                            <Check className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleCancelEditTitle()
+                            }}
+                            className="p-1 text-gray-400 hover:text-gray-600 transition-colors"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                          {session.title}
+                        </p>
+                      )}
                       <p className="text-xs text-gray-500 dark:text-gray-400">
                         {new Date(session.updated_at).toLocaleString()}
                       </p>
                     </div>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleDeleteSession(session.id)
-                      }}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-all"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {editingSessionId !== session.id && (
+                      <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-all">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleStartEditTitle(session)
+                          }}
+                          className="p-1 text-gray-400 hover:text-blue-500 transition-colors"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleDeleteSession(session.id)
+                          }}
+                          className="p-1 text-gray-400 hover:text-red-500 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
@@ -316,9 +421,44 @@ export function ChatPage() {
         <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <h2 className="text-lg font-medium text-gray-900 dark:text-white">
-                {currentSession?.title || '选择对话'}
-              </h2>
+              {currentSession && isEditingTitle && editingSessionId === currentSession.id ? (
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="text"
+                    value={editingTitle}
+                    onChange={(e) => setEditingTitle(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    className="text-lg font-medium bg-transparent border border-gray-300 dark:border-gray-600 rounded px-3 py-1 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    autoFocus
+                  />
+                  <button
+                    onClick={handleSaveTitle}
+                    className="p-1 text-green-600 hover:text-green-700 transition-colors"
+                  >
+                    <Check className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={handleCancelEditTitle}
+                    className="p-1 text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2">
+                  <h2 className="text-lg font-medium text-gray-900 dark:text-white">
+                    {currentSession?.title || '选择对话'}
+                  </h2>
+                  {currentSession && (
+                    <button
+                      onClick={() => handleStartEditTitle(currentSession)}
+                      className="p-1 text-gray-400 hover:text-blue-500 transition-colors"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              )}
               {isLoading && (
                 <div className="flex items-center space-x-2 text-sm text-blue-600 dark:text-blue-400">
                   <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
