@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:build": "pnpm run build:deps && pnpm install && pnpm run dev",
+    "build:deps": "cd ../../packages/lepton-react-ui && pnpm run build && cd ../memecho-sdk/packages/typescript && pnpm run build",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
@@ -14,7 +16,9 @@
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "@lepton-react-ui/react": "workspace:*"
+    "lepton-react-ui": "workspace:*",
+    "memecho-sdk": "workspace:*",
+    "lucide-react": "^0.263.1"
   },
   "devDependencies": {
     "@types/react": "^18.2.0",

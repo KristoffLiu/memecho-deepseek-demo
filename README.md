@@ -106,7 +106,7 @@ pnpm run type-check # 类型检查
 1. 在 `packages/lepton-react-ui/src/components/` 中创建组件文件
 2. 在 `packages/lepton-react-ui/src/index.ts` 中导出组件
 3. 运行 `pnpm run build` 构建库
-4. 在应用中使用 `import { ComponentName } from '@lepton-react-ui/react'`
+4. 在应用中使用 `import { ComponentName } from 'lepton-react-ui'`
 
 ### 添加新的应用
 

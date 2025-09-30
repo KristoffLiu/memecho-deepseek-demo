@@ -10,7 +10,9 @@
   ],
   "scripts": {
     "dev": "turbo run dev",
+    "dev:web": "pnpm --filter @memecho/web dev:build",
     "build": "turbo run build",
+    "build:packages": "cd packages/lepton-react-ui && pnpm run build && cd ../memecho-sdk/packages/typescript && pnpm run build",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "clean": "turbo run clean",

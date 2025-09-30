@@ -8,8 +8,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@lepton-react-ui': path.resolve(__dirname, '../../packages/lepton-react-ui/src'),
     },
+  },
+  optimizeDeps: {
+    include: ['lucide-react', 'react', 'react-dom']
   },
   server: {
     port: 3000,

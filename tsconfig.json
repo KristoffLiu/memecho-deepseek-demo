@@ -16,8 +16,8 @@
     "incremental": true,
     "baseUrl": ".",
     "paths": {
-      "@lepton-react-ui/*": ["packages/lepton-react-ui/src/*"],
-      "@/*": ["apps/*/src/*"]
+      "lepton-react-ui/*": ["packages/lepton-react-ui/src/*"],
+      "@/*": ["apps/web/src/*", "packages/lepton-react-ui/src/*", "packages/memecho-sdk/packages/typescript/src/*"]
     }
   },
   "include": [

@@ -2,3 +2,6 @@
 	path = packages/lepton-react-ui
 	url = https://github.com/KristoffLiu/lepton-react-ui.git
 
+[submodule "packages/memecho-sdk"]
+	path = packages/memecho-sdk
+	url = https://github.com/KristoffLiu/memecho-sdk.git
