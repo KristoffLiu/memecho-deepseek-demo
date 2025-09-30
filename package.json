@@ -1,7 +1,7 @@
 {
   "name": "memecho-deepseek-demo",
   "version": "1.0.0",
-  "description": "React TypeScript Monorepo with lepton-ui shared library",
+  "description": "MemEcho增强的DeepSeek AI聊天机器人 - 结合记忆管理和智能对话的React TypeScript应用",
   "private": true,
   "packageManager": "pnpm@8.15.0",
   "workspaces": [
@@ -10,9 +10,13 @@
   ],
   "scripts": {
     "dev": "turbo run dev",
-    "dev:web": "pnpm --filter @memecho/web dev:build",
+    "dev:db": "docker-compose -f docker-compose.dev.yml up -d",
+    "dev:db:down": "docker-compose -f docker-compose.dev.yml down",
+    "dev:api": "pnpm --filter memecho-deepseek-api dev",
+    "dev:web": "pnpm --filter @memecho/web dev",
+    "dev:web:build": "pnpm --filter @memecho/web dev:build",
     "build": "turbo run build",
-    "build:packages": "cd packages/lepton-react-ui && pnpm run build && cd ../memecho-sdk/packages/typescript && pnpm run build",
+    "build:packages": "cd packages/lepton-react-ui && pnpm run build",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "clean": "turbo run clean",

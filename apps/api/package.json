@@ -1,0 +1,44 @@
+{
+  "name": "memecho-deepseek-api",
+  "version": "1.0.0",
+  "description": "MemEcho + DeepSeek AI 后端 API 服务器",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "dotenv": "^16.3.1",
+    "openai": "^5.23.1",
+    "memecho-sdk": "workspace:*",
+    "pg": "^8.11.3",
+    "redis": "^4.6.10",
+    "uuid": "^9.0.1",
+    "express-rate-limit": "^7.1.5",
+    "compression": "^1.7.4"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/cors": "^2.8.17",
+    "@types/compression": "^1.7.5",
+    "@types/uuid": "^9.0.7",
+    "@types/pg": "^8.10.9",
+    "tsx": "^4.6.2",
+    "typescript": "^5.3.0"
+  },
+  "keywords": [
+    "memecho",
+    "deepseek",
+    "ai",
+    "chat",
+    "api"
+  ],
+  "author": "MemEcho Team",
+  "license": "MIT"
+}

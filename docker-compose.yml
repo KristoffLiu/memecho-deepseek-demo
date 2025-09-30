@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  # PostgreSQL 数据库
+  postgres:
+    image: postgres:15-alpine
+    container_name: memecho-postgres
+    environment:
+      POSTGRES_DB: memecho_chat
+      POSTGRES_USER: memecho
+      POSTGRES_PASSWORD: memecho_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - memecho-network
+    restart: unless-stopped
+
+  # Redis 缓存
+  redis:
+    image: redis:7-alpine
+    container_name: memecho-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - memecho-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  # 后端 API 服务
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: memecho-api
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://memecho:memecho_password@postgres:5432/memecho_chat
+      REDIS_URL: redis://redis:6379
+      MEMECHO_API_KEY: ${MEMECHO_API_KEY}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      CORS_ORIGIN: http://localhost:3000
+    ports:
+      - "3001:3001"
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - memecho-network
+    restart: unless-stopped
+
+  # 前端应用
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    container_name: memecho-web
+    environment:
+      VITE_API_BASE_URL: http://localhost:3001/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    networks:
+      - memecho-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  memecho-network:
+    driver: bridge

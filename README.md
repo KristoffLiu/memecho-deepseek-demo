@@ -1,6 +1,6 @@
-# MemEcho DeepSeek Demo
+# MemEcho + DeepSeek AI 聊天机器人
 
-一个基于 React TypeScript 的 Monorepo 项目，使用 Git Submodules 管理共享的 UI 组件库。
+一个结合了 MemEcho 记忆管理功能的 DeepSeek AI 聊天机器人，基于 React TypeScript 构建的现代化 Monorepo 项目。
 
 ## 项目结构
 
@@ -20,37 +20,90 @@ memecho-deepseek-demo/
 
 ## 技术栈
 
-- **Monorepo 管理**: Turbo
-- **包管理器**: pnpm
-- **前端框架**: Vite + React 18
+### 前端
+- **框架**: Vite + React 18
 - **语言**: TypeScript
 - **样式**: Tailwind CSS
 - **UI 组件库**: lepton-react-ui (自定义)
+
+### 后端
+- **运行时**: Node.js + Express
+- **数据库**: PostgreSQL
+- **缓存**: Redis
+- **AI 聊天**: DeepSeek API 集成
+- **记忆管理**: MemEcho SDK
+
+### 部署
+- **容器化**: Docker + Docker Compose
+- **数据库**: PostgreSQL (Docker)
+- **缓存**: Redis (Docker)
+- **反向代理**: Nginx
+
+### 开发工具
+- **Monorepo 管理**: Turbo
+- **包管理器**: pnpm
 - **版本控制**: Git Submodules
+- **代码质量**: ESLint + TypeScript
 
 ## 快速开始
 
-### 1. 克隆项目
+### 方式一：Docker 部署（推荐）
+
+#### 1. 克隆项目
 
 ```bash
 git clone <repository-url>
 cd memecho-deepseek-demo
 ```
 
-### 2. 初始化 Git Submodules
+#### 2. 配置环境变量
+
+```bash
+# Windows
+docker-start.bat
+
+# Linux/Mac
+./docker-start.sh
+```
+
+按照提示编辑 `.env` 文件，设置您的 API 密钥。
+
+#### 3. 启动服务
+
+```bash
+docker-compose up -d
+```
+
+#### 4. 访问应用
+
+- **前端**: http://localhost:3000
+- **API 健康检查**: http://localhost:3001/api/health
+
+> 📖 详细的 Docker 部署指南请查看 [DOCKER_README.md](./DOCKER_README.md)
+
+### 方式二：本地开发（推荐）
+
+#### 1. 克隆项目
+
+```bash
+git clone <repository-url>
+cd memecho-deepseek-demo
+```
+
+#### 2. 初始化 Git Submodules
 
 ```bash
 git submodule init
 git submodule update
 ```
 
-### 3. 安装依赖
+#### 3. 安装依赖
 
 ```bash
 pnpm install
 ```
 
-### 4. 构建共享库
+#### 4. 构建共享库
 
 ```bash
 cd packages/lepton-react-ui
@@ -59,13 +112,76 @@ pnpm run build
 cd ../..
 ```
 
-### 5. 启动开发服务器
+#### 5. 启动数据库（Docker）
 
 ```bash
-pnpm run dev
+# Windows
+dev-start.bat
+
+# Linux/Mac
+./dev-start.sh
+
+# 或使用 pnpm 脚本
+pnpm run dev:db
 ```
 
-访问 [http://localhost:3000](http://localhost:3000) 查看应用。
+#### 6. 配置环境变量
+
+**后端环境变量**（根目录 `.env` 文件）：
+```env
+MEMECHO_API_KEY=your_memecho_api_key
+DEEPSEEK_API_KEY=your_deepseek_api_key
+DATABASE_URL=postgresql://memecho:memecho_password@localhost:5432/memecho_chat
+```
+
+**前端环境变量**（`apps/web/.env` 文件，可选）：
+```env
+# API 配置
+API_BASE_URL=http://localhost:3001/api
+
+# 服务器配置
+PORT=3000
+```
+
+> 🔒 **安全说明**：前端不再需要配置 API 密钥，所有 API 调用都通过后端进行，确保安全性。
+
+> 📖 详细的前端环境变量配置请查看 [apps/web/ENV_CONFIG.md](./apps/web/ENV_CONFIG.md)
+
+#### 7. 启动开发服务器
+
+```bash
+# 启动后端 API 服务器
+pnpm run dev:api
+
+# 启动前端开发服务器（新终端）
+pnpm run dev:web
+
+# 或使用自定义配置启动前端
+PORT=8080 API_BASE_URL=http://localhost:3001/api pnpm run dev:web
+```
+
+#### 8. 访问应用
+
+- **前端**: http://localhost:3000
+- **API 健康检查**: http://localhost:3001/api/health
+
+#### 9. 停止服务
+
+```bash
+# 停止数据库
+pnpm run dev:db:down
+
+# 或使用 Docker Compose
+docker-compose -f docker-compose.dev.yml down
+```
+
+### 方式三：完全本地开发
+
+如果您不想使用 Docker 数据库，可以：
+
+1. 安装 PostgreSQL 和 Redis 到本地
+2. 修改 `.env` 文件中的数据库连接字符串
+3. 按照方式二的步骤 6-8 启动服务
 
 ## 可用脚本
 
@@ -134,6 +250,10 @@ git clone --recursive <repository-url>
 
 ## 项目特性
 
+- 🤖 **智能对话**: 集成 DeepSeek AI 提供强大的对话能力
+- 🧠 **记忆管理**: 通过 MemEcho SDK 实现对话记忆的持久化存储
+- 📚 **知识库**: 支持将对话内容保存到 MemEcho 知识库
+- 🔄 **实时同步**: 对话内容与 MemEcho 系统实时同步
 - ✅ **Monorepo 架构**: 使用 Turbo 管理多个包和应用
 - ✅ **包管理器**: pnpm 提供更快的依赖安装
 - ✅ **Git Submodules**: 管理共享的 lepton-react-ui 组件库

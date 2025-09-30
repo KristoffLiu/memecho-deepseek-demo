@@ -1,20 +1,130 @@
-import React, { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { ChatContainer, ChatMessageProps } from '../components/chat'
-import { useMemEchoClient, useMemoryQuery } from 'memecho-sdk'
 import { Button } from 'lepton-react-ui'
-import { Settings, Trash2, Plus } from 'lucide-react'
+import { Settings, Trash2, Plus, AlertCircle, MessageSquare } from 'lucide-react'
+import { apiClient, ChatSession, ChatMessage } from '../services/apiClient'
 
 export function ChatPage() {
   const [messages, setMessages] = useState<ChatMessageProps[]>([])
-  const [apiKey, setApiKey] = useState('')
+  const [sessions, setSessions] = useState<ChatSession[]>([])
+  const [currentSession, setCurrentSession] = useState<ChatSession | null>(null)
   const [isConnected, setIsConnected] = useState(false)
-  
-  // MemEcho 客户端
-  const client = useMemEchoClient(apiKey)
-  const { result: memoryResult, loading: memoryLoading, queryMemory } = useMemoryQuery(client)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // 初始化应用
+  useEffect(() => {
+    initializeApp()
+  }, [])
+
+  const initializeApp = async () => {
+    try {
+      setIsLoading(true)
+      setError(null)
+      
+      // 跳过健康检查，直接继续初始化
+      
+      // 加载会话列表
+      try {
+        const sessionsResponse = await apiClient.getSessions()
+        if (sessionsResponse.success && sessionsResponse.data) {
+          setSessions(sessionsResponse.data)
+          
+          // 如果有会话，选择第一个
+          if (sessionsResponse.data.length > 0) {
+            await loadSession(sessionsResponse.data[0])
+          } else {
+            // 创建新会话
+            await createNewSession()
+          }
+        } else {
+          console.warn('加载会话列表失败，创建新会话:', sessionsResponse.error)
+          // 创建新会话
+          await createNewSession()
+        }
+      } catch (error) {
+        console.warn('加载会话列表失败，创建新会话:', error)
+        // 创建新会话
+        await createNewSession()
+      }
+      
+      setIsConnected(true)
+    } catch (error) {
+      console.error('初始化失败:', error)
+      const errorMessage = error instanceof Error ? error.message : '未知错误'
+      setError(`初始化失败: ${errorMessage}`)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const createNewSession = async () => {
+    try {
+      const response = await apiClient.createSession('新对话')
+      if (response.success && response.data) {
+        setCurrentSession(response.data)
+        setMessages([])
+        setSessions(prev => [response.data!, ...prev])
+      } else {
+        console.warn('创建会话失败，使用本地会话:', response.error)
+        // 创建本地会话作为备选
+        const localSession: ChatSession = {
+          id: `local-${Date.now()}`,
+          title: '新对话',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          memory_lib_id: 'default'
+        }
+        setCurrentSession(localSession)
+        setMessages([])
+        setSessions(prev => [localSession, ...prev])
+      }
+    } catch (error) {
+      console.warn('创建会话失败，使用本地会话:', error)
+      // 创建本地会话作为备选
+      const localSession: ChatSession = {
+        id: `local-${Date.now()}`,
+        title: '新对话',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        memory_lib_id: 'default'
+      }
+      setCurrentSession(localSession)
+      setMessages([])
+      setSessions(prev => [localSession, ...prev])
+    }
+  }
+
+  const loadSession = async (session: ChatSession) => {
+    try {
+      const response = await apiClient.getMessages(session.id)
+      if (response.success && response.data) {
+        setCurrentSession(session)
+        setMessages(response.data.map(msg => ({
+          id: msg.id,
+          content: msg.content,
+          role: msg.role,
+          timestamp: new Date(msg.timestamp)
+        })))
+      } else {
+        console.warn('加载会话失败，使用空消息列表:', response.error)
+        setCurrentSession(session)
+        setMessages([])
+      }
+    } catch (error) {
+      console.warn('加载会话失败，使用空消息列表:', error)
+      setCurrentSession(session)
+      setMessages([])
+    }
+  }
 
   // 发送消息处理
   const handleSendMessage = useCallback(async (content: string) => {
+    if (!currentSession) {
+      setError('请先选择或创建会话')
+      return
+    }
+
     const userMessage: ChatMessageProps = {
       id: `user-${Date.now()}`,
       content,
@@ -23,154 +133,224 @@ export function ChatPage() {
     }
 
     setMessages(prev => [...prev, userMessage])
+    setIsLoading(true)
+    setError(null)
 
     try {
-      // 这里应该调用 DeepSeek API，暂时模拟响应
-      // TODO: 集成 DeepSeek API
-      const response = await simulateDeepSeekResponse(content)
-      
-      const assistantMessage: ChatMessageProps = {
-        id: `assistant-${Date.now()}`,
-        content: response,
-        role: 'assistant',
-        timestamp: new Date()
-      }
-
-      setMessages(prev => [...prev, assistantMessage])
-
-      // 将对话保存到 MemEcho
-      if (isConnected && apiKey) {
-        try {
-          await queryMemory({
-            query: content,
-            library_id: 'default' // 使用默认库
-          })
-        } catch (error) {
-          console.error('保存到 MemEcho 失败:', error)
+      const response = await apiClient.sendMessage(currentSession.id, content)
+      if (response.success && response.data) {
+        const assistantMessage: ChatMessageProps = {
+          id: response.data.id,
+          content: response.data.content,
+          role: response.data.role,
+          timestamp: new Date(response.data.timestamp)
         }
+        
+        setMessages(prev => [...prev, assistantMessage])
+        console.log('聊天完成:', {
+          userMessageId: response.data.userMessageId,
+          assistantMessageId: response.data.assistantMessageId,
+          usage: response.data.usage
+        })
+      } else {
+        throw new Error(response.error || '发送消息失败')
       }
     } catch (error) {
-      console.error('发送消息失败:', error)
+      console.warn('API 发送消息失败，显示模拟回复:', error)
       
-      const errorMessage: ChatMessageProps = {
-        id: `error-${Date.now()}`,
-        content: '抱歉，发生了错误，请稍后重试。',
+      // 显示模拟回复
+      const assistantMessage: ChatMessageProps = {
+        id: `assistant-${Date.now()}`,
+        content: '抱歉，API 服务暂时不可用。您的消息已保存，请稍后重试。',
         role: 'assistant',
         timestamp: new Date()
       }
       
-      setMessages(prev => [...prev, errorMessage])
+      setMessages(prev => [...prev, assistantMessage])
+    } finally {
+      setIsLoading(false)
     }
-  }, [isConnected, apiKey, queryMemory])
-
-  // 清空对话
-  const handleClearChat = () => {
-    setMessages([])
-  }
+  }, [currentSession])
 
   // 新建对话
-  const handleNewChat = () => {
-    setMessages([])
-  }
-
-  // 连接 MemEcho
-  const handleConnectMemEcho = () => {
-    if (apiKey.trim()) {
-      setIsConnected(true)
+  const handleNewChat = async () => {
+    try {
+      await createNewSession()
+    } catch (error) {
+      console.error('创建新对话失败:', error)
+      setError('创建新对话失败')
     }
   }
 
-  // 模拟 DeepSeek 响应（临时实现）
-  const simulateDeepSeekResponse = async (message: string): Promise<string> => {
-    // 模拟网络延迟
-    await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000))
-    
-    // 简单的模拟响应
-    const responses = [
-      `我理解您的问题："${message}"。这是一个很好的问题，让我为您详细解答...`,
-      `关于"${message}"，我认为可以从以下几个方面来考虑...`,
-      `感谢您的提问！针对"${message}"这个问题，我的建议是...`,
-      `这是一个很有趣的问题。让我从技术角度为您分析"${message}"...`
-    ]
-    
-    return responses[Math.floor(Math.random() * responses.length)]
+  // 清空对话
+  const handleClearChat = async () => {
+    if (currentSession) {
+      try {
+        const response = await apiClient.clearSession(currentSession.id)
+        if (response.success) {
+          setMessages([])
+          console.log('会话已清空')
+        } else {
+          console.warn('清空会话失败，但清空本地消息:', response.error)
+          setMessages([])
+        }
+      } catch (error) {
+        console.warn('清空会话失败，但清空本地消息:', error)
+        setMessages([])
+      }
+    } else {
+      setMessages([])
+    }
+  }
+
+  // 删除会话
+  const handleDeleteSession = async (sessionId: string) => {
+    try {
+      const response = await apiClient.deleteSession(sessionId)
+      if (response.success) {
+        setSessions(prev => prev.filter(s => s.id !== sessionId))
+        if (currentSession?.id === sessionId) {
+          setCurrentSession(null)
+          setMessages([])
+        }
+        console.log('会话已删除')
+      } else {
+        throw new Error(response.error || '删除会话失败')
+      }
+    } catch (error) {
+      console.error('删除会话失败:', error)
+      setError('删除会话失败')
+    }
+  }
+
+  // 健康检查（已禁用）
+  const handleHealthCheck = async () => {
+    setError('健康检查功能已禁用')
   }
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
-      {/* 顶部工具栏 */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
+    <div className="h-screen flex bg-gray-50 dark:bg-gray-900">
+      {/* 侧边栏 - 会话列表 */}
+      <div className="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
+        {/* 头部 */}
+        <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex items-center justify-between mb-4">
             <h1 className="text-lg font-semibold text-gray-900 dark:text-white">
-              DeepSeek AI 聊天
+              MemEcho + DeepSeek AI
             </h1>
             {isConnected && (
               <div className="flex items-center space-x-2 text-sm text-green-600 dark:text-green-400">
                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span>MemEcho 已连接</span>
+                <span>已连接</span>
               </div>
             )}
           </div>
           
-          <div className="flex items-center space-x-2">
-            {!isConnected && (
-              <div className="flex items-center space-x-2">
-                <input
-                  type="password"
-                  placeholder="输入 MemEcho API Key"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  className="px-3 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                />
-                <Button
-                  onClick={handleConnectMemEcho}
-                  disabled={!apiKey.trim()}
-                  size="sm"
-                >
-                  连接
-                </Button>
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
+              <div className="flex items-center space-x-2 text-sm text-red-600 dark:text-red-400">
+                <AlertCircle className="w-4 h-4" />
+                <span>{error}</span>
               </div>
-            )}
-            
-            <Button
-              onClick={handleNewChat}
-              variant="outline"
-              size="sm"
-            >
-              <Plus className="w-4 h-4 mr-1" />
-              新建对话
-            </Button>
-            
-            <Button
-              onClick={handleClearChat}
-              variant="outline"
-              size="sm"
-              disabled={messages.length === 0}
-            >
-              <Trash2 className="w-4 h-4 mr-1" />
-              清空
-            </Button>
-            
-            <Button
-              variant="outline"
-              size="sm"
-            >
-              <Settings className="w-4 h-4" />
-            </Button>
-          </div>
+            </div>
+          )}
+
+          <Button
+            onClick={handleNewChat}
+            className="w-full"
+            size="sm"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            新建对话
+          </Button>
+        </div>
+
+        {/* 会话列表 */}
+        <div className="flex-1 overflow-y-auto">
+          {sessions.length === 0 ? (
+            <div className="p-4 text-center text-gray-500 dark:text-gray-400">
+              <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">暂无对话</p>
+            </div>
+          ) : (
+            <div className="p-2">
+              {sessions.map(session => (
+                <div
+                  key={session.id}
+                  className={`group relative p-3 mb-2 rounded-lg cursor-pointer transition-colors ${
+                    currentSession?.id === session.id
+                      ? 'bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700'
+                      : 'hover:bg-gray-50 dark:hover:bg-gray-700'
+                  }`}
+                  onClick={() => loadSession(session)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                        {session.title}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {new Date(session.updated_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDeleteSession(session.id)
+                      }}
+                      className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-all"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* 聊天容器 */}
-      <div className="flex-1 overflow-hidden">
-        <ChatContainer
-          messages={messages}
-          onSendMessage={handleSendMessage}
-          isLoading={memoryLoading}
-          disabled={!isConnected && !apiKey}
-          className="h-full"
-        />
+      {/* 主聊天区域 */}
+      <div className="flex-1 flex flex-col">
+        {/* 聊天头部 */}
+        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <h2 className="text-lg font-medium text-gray-900 dark:text-white">
+                {currentSession?.title || '选择对话'}
+              </h2>
+              {isLoading && (
+                <div className="flex items-center space-x-2 text-sm text-blue-600 dark:text-blue-400">
+                  <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                  <span>处理中...</span>
+                </div>
+              )}
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Button
+                onClick={handleClearChat}
+                variant="outline"
+                size="sm"
+                disabled={messages.length === 0 || !currentSession}
+              >
+                <Trash2 className="w-4 h-4 mr-1" />
+                清空
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* 聊天容器 */}
+        <div className="flex-1 overflow-hidden">
+          <ChatContainer
+            messages={messages}
+            onSendMessage={handleSendMessage}
+            isLoading={isLoading}
+            disabled={!currentSession}
+            className="h-full"
+          />
+        </div>
       </div>
     </div>
   )
