@@ -140,6 +140,21 @@ class ApiClient {
       }
     }
   }
+
+  // 获取调试配置信息
+  async getDebugConfig(): Promise<ApiResponse<{
+    memechoApiKey: string
+    deepseekApiKey: string
+    hasMemechoKey: boolean
+    hasDeepseekKey: boolean
+    apiBaseUrl: string
+    databaseUrl: string
+    nodeEnv: string
+    port: number
+    timestamp: string
+  }>> {
+    return this.request('/debug/config')
+  }
 }
 
 export const apiClient = new ApiClient()

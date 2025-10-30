@@ -1,7 +1,9 @@
 import { useState, useCallback, useEffect } from 'react'
 import { ChatContainer, ChatMessageProps } from '../components/chat'
+import { SettingsDialog } from '../components/chat/SettingsDialog'
+import { Sidebar } from '../components/chat/Sidebar'
 import { Button } from 'lepton-react-ui'
-import { Trash2, Plus, AlertCircle, MessageSquare, Edit2, Check, X } from 'lucide-react'
+import { Trash2, Edit2, Check, X } from 'lucide-react'
 import { apiClient, ChatSession } from '../services/apiClient'
 
 export function ChatPage() {
@@ -16,6 +18,9 @@ export function ChatPage() {
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null)
   const [editingTitle, setEditingTitle] = useState('')
   const [isEditingTitle, setIsEditingTitle] = useState(false)
+  
+  // 设置对话框状态
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   // 初始化应用
   useEffect(() => {
@@ -290,130 +295,18 @@ export function ChatPage() {
 
   return (
     <div className="h-screen flex bg-gray-50 dark:bg-gray-900">
-      {/* 侧边栏 - 会话列表 */}
-      <div className="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
-        {/* 头部 */}
-        <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center justify-between mb-4">
-            <h1 className="text-lg font-semibold text-gray-900 dark:text-white">
-              MemEcho + DeepSeek AI
-            </h1>
-            {isConnected && (
-              <div className="flex items-center space-x-2 text-sm text-green-600 dark:text-green-400">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span>已连接</span>
-              </div>
-            )}
-          </div>
-          
-          {error && (
-            <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
-              <div className="flex items-center space-x-2 text-sm text-red-600 dark:text-red-400">
-                <AlertCircle className="w-4 h-4" />
-                <span>{error}</span>
-              </div>
-            </div>
-          )}
-
-          <Button
-            onClick={handleNewChat}
-            className="w-full"
-            size="sm"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            新建对话
-          </Button>
-        </div>
-
-        {/* 会话列表 */}
-        <div className="flex-1 overflow-y-auto">
-          {sessions.length === 0 ? (
-            <div className="p-4 text-center text-gray-500 dark:text-gray-400">
-              <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p className="text-sm">暂无对话</p>
-            </div>
-          ) : (
-            <div className="p-2">
-              {sessions.map(session => (
-                <div
-                  key={session.id}
-                  className={`group relative p-3 mb-2 rounded-lg cursor-pointer transition-colors ${
-                    currentSession?.id === session.id
-                      ? 'bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700'
-                      : 'hover:bg-gray-50 dark:hover:bg-gray-700'
-                  }`}
-                  onClick={() => !isEditingTitle && loadSession(session)}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1 min-w-0">
-                      {editingSessionId === session.id ? (
-                        <div className="flex items-center space-x-2">
-                          <input
-                            type="text"
-                            value={editingTitle}
-                            onChange={(e) => setEditingTitle(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            className="flex-1 text-sm font-medium bg-transparent border border-gray-300 dark:border-gray-600 rounded px-2 py-1 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            autoFocus
-                            onClick={(e) => e.stopPropagation()}
-                          />
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleSaveTitle()
-                            }}
-                            className="p-1 text-green-600 hover:text-green-700 transition-colors"
-                          >
-                            <Check className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleCancelEditTitle()
-                            }}
-                            className="p-1 text-gray-400 hover:text-gray-600 transition-colors"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ) : (
-                        <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                          {session.title}
-                        </p>
-                      )}
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {new Date(session.updated_at).toLocaleString()}
-                      </p>
-                    </div>
-                    {editingSessionId !== session.id && (
-                      <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-all">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleStartEditTitle(session)
-                          }}
-                          className="p-1 text-gray-400 hover:text-blue-500 transition-colors"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleDeleteSession(session.id)
-                          }}
-                          className="p-1 text-gray-400 hover:text-red-500 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      {/* 侧边栏 */}
+      <Sidebar
+        title="MemEcho React Demo"
+        isConnected={isConnected}
+        error={error}
+        sessions={sessions}
+        currentSession={currentSession}
+        onNewChat={handleNewChat}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onSelectSession={loadSession}
+        onDeleteSession={handleDeleteSession}
+      />
 
       {/* 主聊天区域 */}
       <div className="flex-1 flex flex-col">
@@ -492,6 +385,9 @@ export function ChatPage() {
           />
         </div>
       </div>
+
+      {/* 设置对话框 */}
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </div>
   )
 }

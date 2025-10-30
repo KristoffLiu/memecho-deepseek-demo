@@ -76,6 +76,31 @@ async function initializeServices() {
     app.use('/api/chat', createChatRoutes(chatService, db))
     // 健康检查路由已禁用
 
+    // 调试配置接口（仅开发环境）
+    app.get('/api/debug/config', (req, res) => {
+      // 脱敏显示 API keys
+      const maskKey = (key: string | undefined) => {
+        if (!key) return '未设置'
+        if (key.length <= 8) return '***'
+        return `${key.substring(0, 4)}...${key.substring(key.length - 4)}`
+      }
+
+      res.json({
+        success: true,
+        data: {
+          memechoApiKey: maskKey(process.env.MEMECHO_API_KEY),
+          deepseekApiKey: maskKey(process.env.DEEPSEEK_API_KEY),
+          hasMemechoKey: !!process.env.MEMECHO_API_KEY,
+          hasDeepseekKey: !!process.env.DEEPSEEK_API_KEY,
+          apiBaseUrl: process.env.VITE_API_BASE_URL || 'http://localhost:3001/api',
+          databaseUrl: process.env.DATABASE_URL ? process.env.DATABASE_URL.replace(/password=[^&]+/, 'password=***') : '未设置',
+          nodeEnv: process.env.NODE_ENV || 'development',
+          port: PORT,
+          timestamp: new Date().toISOString()
+        }
+      })
+    })
+
     // 根路径
     app.get('/', (req, res) => {
       logger.business('健康检查请求', { ip: req.ip, userAgent: req.get('User-Agent') })

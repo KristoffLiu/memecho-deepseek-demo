@@ -35,37 +35,41 @@ export function ChatContainer({
     )}>
       {/* 聊天消息区域 */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.length === 0 ? (
-          <div className="flex items-center justify-center h-full">
-            <div className="text-center text-gray-500 dark:text-gray-400">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center">
-                <span className="text-2xl">🤖</span>
+        <div className="max-w-4xl mx-auto w-full">
+          {messages.length === 0 ? (
+            <div className="flex items-center justify-center h-full min-h-[400px]">
+              <div className="text-center text-gray-500 dark:text-gray-400">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center">
+                  <span className="text-2xl">🤖</span>
+                </div>
+                <h3 className="text-lg font-medium mb-2">欢迎使用 MemEcho React Demo</h3>
+                <p className="text-sm">开始对话，我会记住我们的交流并为您提供更智能的解答</p>
               </div>
-              <h3 className="text-lg font-medium mb-2">欢迎使用 MemEcho + DeepSeek AI</h3>
-              <p className="text-sm">开始对话，我会记住我们的交流并为您提供更智能的解答</p>
             </div>
-          </div>
-        ) : (
-          messages.map((message) => (
+          ) : (
+            <div className="space-y-4">
+              {messages.map((message) => (
+                <ChatMessage
+                  key={message.id}
+                  {...message}
+                />
+              ))}
+            </div>
+          )}
+          
+          {/* 加载状态 */}
+          {isLoading && (
             <ChatMessage
-              key={message.id}
-              {...message}
+              id="loading"
+              content=""
+              role="assistant"
+              timestamp={new Date()}
+              isLoading={true}
             />
-          ))
-        )}
-        
-        {/* 加载状态 */}
-        {isLoading && (
-          <ChatMessage
-            id="loading"
-            content=""
-            role="assistant"
-            timestamp={new Date()}
-            isLoading={true}
-          />
-        )}
-        
-        <div ref={messagesEndRef} />
+          )}
+          
+          <div ref={messagesEndRef} />
+        </div>
       </div>
 
       {/* 输入区域 */}

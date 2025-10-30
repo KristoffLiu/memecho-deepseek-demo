@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { Button } from 'lepton-react-ui'
-import { Send, Paperclip } from 'lucide-react'
+import { ArrowUp, Paperclip } from 'lucide-react'
 import { cn } from 'lepton-react-ui'
 
 export interface ChatInputProps {
@@ -55,9 +54,9 @@ export function ChatInput({
   }
 
   return (
-    <div className="border-t bg-white dark:bg-gray-900 p-4">
-      <form onSubmit={handleSubmit} className="flex items-end space-x-3">
-        <div className="flex-1 relative">
+    <div className="bg-white dark:bg-gray-900 p-3">
+      <form onSubmit={handleSubmit} className="relative max-w-4xl mx-auto">
+        <div className="relative rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm flex items-center min-h-[48px]">
           <textarea
             ref={textareaRef}
             value={message}
@@ -66,42 +65,48 @@ export function ChatInput({
             placeholder={placeholder}
             disabled={disabled}
             className={cn(
-              "w-full resize-none rounded-lg border border-gray-300 dark:border-gray-600",
-              "px-4 py-3 pr-12 text-sm placeholder-gray-500 dark:placeholder-gray-400",
-              "focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent",
-              "bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100",
-              "min-h-[44px] max-h-[120px]",
+              "flex-1 resize-none bg-transparent border-0 outline-none rounded-full",
+              "px-4 pr-2 text-sm leading-[20px] placeholder-gray-500 dark:placeholder-gray-400",
+              "text-gray-900 dark:text-gray-100",
+              "min-h-[48px] max-h-[180px] overflow-hidden",
               disabled && "opacity-50 cursor-not-allowed"
             )}
             rows={1}
-            style={{ height: '44px' }}
+            style={{ 
+              height: '48px', 
+              scrollbarWidth: 'none', 
+              msOverflowStyle: 'none' as any,
+              paddingTop: '14px',
+              paddingBottom: '14px'
+            }}
           />
-          <div className="absolute right-3 top-3 flex items-center space-x-1">
+          <div className="flex items-center gap-1 pr-2 shrink-0">
             <button
               type="button"
               onClick={handleFileUpload}
-              className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+              className="h-8 w-8 grid place-items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
               disabled={disabled}
             >
               <Paperclip className="w-4 h-4" />
             </button>
+            <button
+              type="submit"
+              disabled={!message.trim() || disabled}
+              aria-label="发送"
+              className={cn(
+                "h-8 w-8 grid place-items-center rounded-full",
+                "bg-gray-200 hover:bg-gray-300 text-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-100",
+                "shadow-sm transition-all duration-200",
+                message.trim() ? "opacity-100 scale-100" : "opacity-0 scale-95",
+                "disabled:opacity-30 disabled:cursor-not-allowed"
+              )}
+            >
+              <ArrowUp className="w-4 h-4" />
+            </button>
           </div>
         </div>
-        
-        <Button
-          type="submit"
-          disabled={!message.trim() || disabled}
-          className="h-11 px-4 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Send className="w-4 h-4" />
-        </Button>
       </form>
-      
-      {maxLength && (
-        <div className="text-xs text-gray-500 mt-2 text-right">
-          {message.length}/{maxLength}
-        </div>
-      )}
     </div>
   )
 }
+
