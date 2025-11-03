@@ -33,8 +33,8 @@ export function ChatContainer({
       "flex flex-col h-full bg-white dark:bg-gray-900",
       className
     )}>
-      {/* 聊天消息区域 */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      {/* 聊天消息区域（包含输入框 sticky 底部） */}
+      <div className="flex-1 overflow-y-auto pt-4 px-4 pb-0">
         <div className="max-w-4xl mx-auto w-full">
           {messages.length === 0 ? (
             <div className="flex items-center justify-center h-full min-h-[400px]">
@@ -47,7 +47,7 @@ export function ChatContainer({
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-8">
               {messages.map((message) => (
                 <ChatMessage
                   key={message.id}
@@ -69,15 +69,18 @@ export function ChatContainer({
           )}
           
           <div ref={messagesEndRef} />
+
+          {/* 输入区域 - sticky 底部 */}
+          <div className="sticky bottom-0">
+            <ChatInput
+              onSendMessage={onSendMessage}
+              disabled={disabled || isLoading}
+              placeholder={isLoading ? "AI 正在思考中..." : "输入您的问题..."}
+            />
+          </div>
+
         </div>
       </div>
-
-      {/* 输入区域 */}
-      <ChatInput
-        onSendMessage={onSendMessage}
-        disabled={disabled || isLoading}
-        placeholder={isLoading ? "AI 正在思考中..." : "输入您的问题..."}
-      />
     </div>
   )
 }

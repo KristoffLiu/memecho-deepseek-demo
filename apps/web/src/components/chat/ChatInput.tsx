@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef } from 'react'
 import { ArrowUp, Paperclip } from 'lucide-react'
 import { cn } from 'lepton-react-ui'
 
@@ -54,8 +54,9 @@ export function ChatInput({
   }
 
   return (
-    <div className="bg-white dark:bg-gray-900 p-3">
-      <form onSubmit={handleSubmit} className="relative max-w-4xl mx-auto">
+    <div className="relative bg-transparent pt-0 pb-3">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-white dark:bg-gray-900" />
+      <form onSubmit={handleSubmit} className="relative z-10 max-w-4xl mx-auto">
         <div className="relative rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm flex items-center min-h-[48px]">
           <textarea
             ref={textareaRef}

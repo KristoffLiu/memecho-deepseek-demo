@@ -16,7 +16,6 @@ interface SidebarProps {
 }
 
 export function Sidebar({
-  title,
   isConnected,
   error,
   sessions,
@@ -35,10 +34,12 @@ export function Sidebar({
   }, [query, sessions])
 
   return (
-    <div className="w-64 bg-[#F9F9F9] dark:bg-gray-900 flex flex-col">
-      <div className="p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h1 className="flex-1 min-w-0 text-base font-semibold text-gray-900 dark:text-white truncate" title={title}>{title}</h1>
+    <div className="w-64 bg-[#F9F9F9] dark:bg-gray-900 flex flex-col h-full">
+      <div className="p-2">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-2 min-w-0 pl-2">
+            <span className="text-sm font-semibold text-gray-900 dark:text-white truncate">MemEcho</span>
+          </div>
           <div className="flex items-center space-x-1 ml-2 shrink-0">
             {isConnected && (
               <div className="w-2.5 h-2.5 bg-green-500 rounded-full" title="已连接" />
@@ -125,7 +126,7 @@ export function Sidebar({
         )}
       </div>
 
-      <div className="p-3 text-xs text-gray-500 dark:text-gray-400">
+      <div className="mt-auto p-3 text-xs text-gray-500 dark:text-gray-400">
         <div className="flex items-center justify-between">
           <span>MemEcho React Demo</span>
           <span>{new Date().getFullYear()}</span>

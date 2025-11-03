@@ -3,7 +3,7 @@ import { ChatContainer, ChatMessageProps } from '../components/chat'
 import { SettingsDialog } from '../components/chat/SettingsDialog'
 import { Sidebar } from '../components/chat/Sidebar'
 import { Button } from 'lepton-react-ui'
-import { Trash2, Edit2, Check, X } from 'lucide-react'
+import { Trash2, Edit2, Check, X, Menu } from 'lucide-react'
 import { apiClient, ChatSession } from '../services/apiClient'
 
 export function ChatPage() {
@@ -21,6 +21,28 @@ export function ChatPage() {
   
   // 设置对话框状态
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // 响应式侧边栏
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [isDesktop, setIsDesktop] = useState<boolean>(false)
+
+  useEffect(() => {
+    const mql = window.matchMedia('(min-width: 768px)')
+    const apply = (matches: boolean) => {
+      setIsDesktop(matches)
+      if (matches) setSidebarOpen(false)
+    }
+    // 初始化
+    apply(mql.matches)
+    // 监听
+    const handler = (e: MediaQueryListEvent) => apply(e.matches)
+    if (mql.addEventListener) mql.addEventListener('change', handler)
+    else if (mql.addListener) mql.addListener(handler)
+    return () => {
+      if (mql.removeEventListener) mql.removeEventListener('change', handler)
+      // @ts-ignore
+      else if (mql.removeListener) mql.removeListener(handler)
+    }
+  }, [])
 
   // 初始化应用
   useEffect(() => {
@@ -295,25 +317,52 @@ export function ChatPage() {
 
   return (
     <div className="h-screen flex bg-gray-50 dark:bg-gray-900">
-      {/* 侧边栏 */}
-      <Sidebar
-        title="MemEcho React Demo"
-        isConnected={isConnected}
-        error={error}
-        sessions={sessions}
-        currentSession={currentSession}
-        onNewChat={handleNewChat}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onSelectSession={loadSession}
-        onDeleteSession={handleDeleteSession}
-      />
+      {/* 统一侧边栏容器：桌面端常显，移动端抽屉，均带动画 */}
+      <div className="relative">
+        {/* 遮罩（仅移动端且打开时） */}
+        {!isDesktop && (
+          <div
+            className={`fixed inset-0 z-40 transition-opacity duration-300 ${sidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'} md:hidden`}
+            onClick={() => setSidebarOpen(false)}
+            style={{ backgroundColor: 'rgba(0,0,0,0.3)' }}
+          />
+        )}
+        {/* 抽屉/侧边栏本体 */}
+        <div
+          className={
+            `transform transition-transform duration-300 ${
+              isDesktop || sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+            } ${!isDesktop ? 'fixed inset-y-0 left-0 z-50' : 'h-full'}`
+          }
+        >
+          <Sidebar
+            title="MemEcho React Demo"
+            isConnected={isConnected}
+            error={error}
+            sessions={sessions}
+            currentSession={currentSession}
+            onNewChat={handleNewChat}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onSelectSession={(s) => { loadSession(s); if (!isDesktop) setSidebarOpen(false) }}
+            onDeleteSession={handleDeleteSession}
+          />
+        </div>
+      </div>
 
       {/* 主聊天区域 */}
       <div className="flex-1 flex flex-col">
         {/* 聊天头部 */}
         <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
+              <button
+                className="md:hidden p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="打开侧边栏"
+              >
+                <Menu className="w-5 h-5 text-gray-700 dark:text-gray-300" />
+              </button>
+              <div className="flex items-center space-x-2">
               {currentSession && isEditingTitle && editingSessionId === currentSession.id ? (
                 <div className="flex items-center space-x-2">
                   <input
@@ -352,6 +401,7 @@ export function ChatPage() {
                   )}
                 </div>
               )}
+              </div>
               {isLoading && (
                 <div className="flex items-center space-x-2 text-sm text-blue-600 dark:text-blue-400">
                   <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
@@ -383,6 +433,31 @@ export function ChatPage() {
             disabled={!currentSession}
             className="h-full"
           />
+        </div>
+      </div>
+
+      {/* 移动端抽屉侧边栏（带过渡动画） */}
+      <div className={`fixed inset-0 z-40 md:hidden ${sidebarOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+        <div
+          className={`absolute inset-0 bg-black/30 transition-opacity duration-300 ${sidebarOpen ? 'opacity-100' : 'opacity-0'}`}
+          onClick={() => setSidebarOpen(false)}
+        />
+        <div
+          className={`absolute inset-y-0 left-0 transform transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        >
+          <div className="h-full">
+            <Sidebar
+              title="MemEcho React Demo"
+              isConnected={isConnected}
+              error={error}
+              sessions={sessions}
+              currentSession={currentSession}
+              onNewChat={handleNewChat}
+              onOpenSettings={() => { setSettingsOpen(true) }}
+              onSelectSession={(s) => { loadSession(s); setSidebarOpen(false) }}
+              onDeleteSession={handleDeleteSession}
+            />
+          </div>
         </div>
       </div>
 
